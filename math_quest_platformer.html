@@ -1,0 +1,855 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@400;700;900&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #1a1a2e;
+    --ground: #16213e;
+    --accent: #e94560;
+    --gold: #f5a623;
+    --green: #4ecdc4;
+    --purple: #a855f7;
+    --white: #f0f0f0;
+    --panel: rgba(10,10,30,0.92);
+    --btn-bg: #e94560;
+    --btn-hover: #c73652;
+  }
+
+  body { background: transparent; font-family: 'Nunito', sans-serif; color: var(--white); overflow: hidden; }
+
+  #app { width: 100%; min-height: 600px; position: relative; background: var(--sky); border-radius: 12px; overflow: hidden; }
+
+  /* ── SCREENS ── */
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.4s; }
+  .screen.hidden { opacity: 0; pointer-events: none; }
+
+  /* ── TITLE SCREEN ── */
+  #titleScreen { background: linear-gradient(180deg, #0d0221 0%, #1a0533 50%, #0d1b2a 100%); }
+  .title-stars { position: absolute; inset: 0; overflow: hidden; }
+  .star { position: absolute; background: white; border-radius: 50%; animation: twinkle 2s infinite alternate; }
+  @keyframes twinkle { from {opacity:0.2} to {opacity:1} }
+  .game-title { font-family: 'Press Start 2P', monospace; font-size: 22px; color: var(--gold); text-shadow: 3px 3px 0 #8B4513, 0 0 20px rgba(245,166,35,0.5); text-align: center; line-height: 1.6; margin-bottom: 8px; z-index:1; }
+  .game-sub { font-size: 14px; color: var(--green); text-align: center; margin-bottom: 32px; z-index: 1; font-weight: 700; }
+  .pixel-char { font-size: 48px; animation: bounce 1s infinite alternate; z-index: 1; }
+  @keyframes bounce { from {transform:translateY(0)} to {transform:translateY(-12px)} }
+
+  /* ── CHARACTER BUILDER ── */
+  #charScreen { background: #0d0d1a; align-items: stretch; padding: 16px; overflow-y: auto; }
+  .char-header { font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--gold); text-align: center; margin-bottom: 16px; }
+  .char-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; max-width: 580px; margin: 0 auto; }
+  .char-preview { background: #111130; border: 2px solid var(--purple); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .avatar-display { width: 100px; height: 100px; position: relative; }
+  .avatar-svg { width: 100%; height: 100%; }
+  .char-options { display: flex; flex-direction: column; gap: 12px; }
+  .option-group label { font-size: 10px; color: var(--green); font-family: 'Press Start 2P', monospace; display: block; margin-bottom: 6px; }
+  .option-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opt-btn { background: #1a1a3e; border: 1.5px solid #444; border-radius: 6px; color: white; font-size: 18px; width: 38px; height: 38px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: center; }
+  .opt-btn:hover, .opt-btn.active { border-color: var(--gold); background: rgba(245,166,35,0.2); transform: scale(1.1); }
+  .name-input-row { margin-top: 8px; }
+  .name-input-row input { background: #111; border: 2px solid #444; border-radius: 8px; color: white; font-size: 14px; padding: 8px 12px; width: 100%; font-family: 'Nunito', sans-serif; outline: none; }
+  .name-input-row input:focus { border-color: var(--purple); }
+  .stat-preview { width: 100%; margin-top: 8px; }
+  .stat-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 11px; }
+  .stat-bar-label { width: 50px; color: #aaa; }
+  .stat-bar-bg { flex: 1; height: 8px; background: #222; border-radius: 4px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+
+  /* ── GAME WORLD ── */
+  #gameScreen { background: transparent; padding: 0; display: block; position: relative; }
+  #gameCanvas { display: block; width: 100%; height: 440px; }
+  .hud { position: absolute; top: 8px; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; pointer-events: none; z-index: 10; }
+  .hud-left { display: flex; gap: 8px; align-items: center; }
+  .heart { font-size: 16px; }
+  .hud-right { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--gold); text-align: right; }
+  .hud-score { font-size: 11px; }
+  .hud-level { font-size: 9px; color: var(--green); margin-top: 2px; }
+  .level-banner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-family: 'Press Start 2P', monospace; font-size: 14px; color: var(--gold); text-shadow: 2px 2px 0 #000; background: rgba(0,0,0,0.8); padding: 12px 24px; border-radius: 8px; border: 2px solid var(--gold); z-index: 20; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+  .level-banner.show { opacity: 1; }
+
+  /* ── MATH MODAL ── */
+  #mathModal { position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 30; }
+  #mathModal.hidden { display: none; }
+  .math-card { background: #0d1b2a; border: 3px solid var(--accent); border-radius: 16px; padding: 24px; width: 90%; max-width: 440px; text-align: center; }
+  .math-level-tag { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--green); margin-bottom: 8px; }
+  .math-question { font-size: 18px; font-weight: 900; color: white; margin-bottom: 20px; line-height: 1.4; min-height: 60px; display: flex; align-items: center; justify-content: center; }
+  .math-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .choice-btn { background: #1a2744; border: 2px solid #334; border-radius: 10px; color: white; font-size: 16px; font-weight: 700; padding: 14px 8px; cursor: pointer; transition: all 0.15s; }
+  .choice-btn:hover { border-color: var(--gold); background: rgba(245,166,35,0.15); transform: scale(1.03); }
+  .choice-btn.correct { background: rgba(78,205,196,0.3); border-color: var(--green); }
+  .choice-btn.wrong { background: rgba(233,69,96,0.3); border-color: var(--accent); }
+  .math-feedback { font-size: 14px; font-weight: 700; min-height: 22px; margin-bottom: 4px; }
+  .math-feedback.good { color: var(--green); }
+  .math-feedback.bad { color: var(--accent); }
+  .gear-reward { font-size: 12px; color: var(--gold); margin-top: 4px; min-height: 20px; }
+  .streak-display { font-family: 'Press Start 2P', monospace; font-size: 9px; color: #888; }
+  .streak-display span { color: var(--gold); }
+
+  /* ── INVENTORY ── */
+  #inventoryBtn { position: absolute; bottom: 8px; right: 8px; z-index: 10; background: var(--purple); border: none; border-radius: 8px; color: white; font-family: 'Press Start 2P', monospace; font-size: 8px; padding: 8px 10px; cursor: pointer; }
+  #inventoryPanel { position: absolute; inset: 0; background: rgba(0,0,0,0.95); z-index: 25; padding: 16px; overflow-y: auto; }
+  #inventoryPanel.hidden { display: none; }
+  .inv-header { font-family: 'Press Start 2P', monospace; font-size: 10px; color: var(--gold); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .inv-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .inv-item { background: #111; border: 1.5px solid #333; border-radius: 8px; padding: 8px; text-align: center; font-size: 20px; cursor: pointer; transition: all 0.15s; position: relative; }
+  .inv-item:hover { border-color: var(--gold); transform: scale(1.1); }
+  .inv-item .item-name { font-size: 8px; color: #888; font-family: 'Press Start 2P', monospace; display: block; margin-top: 4px; line-height: 1.4; }
+  .inv-item.legendary { border-color: var(--gold); box-shadow: 0 0 8px rgba(245,166,35,0.4); }
+  .inv-item.rare { border-color: var(--purple); }
+  .inv-item.uncommon { border-color: var(--green); }
+  .empty-inv { color: #555; font-size: 13px; text-align: center; margin-top: 40px; }
+
+  /* ── LEVEL SELECT ── */
+  #levelScreen { background: #0d0d1a; padding: 16px; align-items: stretch; overflow-y: auto; }
+  .level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: 560px; margin: 0 auto; }
+  .level-node { background: #1a1a3e; border: 2px solid #333; border-radius: 10px; padding: 10px 4px; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .level-node.unlocked { border-color: var(--green); }
+  .level-node.current { border-color: var(--gold); animation: pulse 1.5s infinite; }
+  .level-node.locked { opacity: 0.4; cursor: default; }
+  .level-node.completed { background: rgba(78,205,196,0.15); border-color: var(--green); }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,0.4)} 50%{box-shadow:0 0 0 6px rgba(245,166,35,0)} }
+  .level-num { font-family: 'Press Start 2P', monospace; font-size: 9px; color: var(--gold); }
+  .level-stars { font-size: 12px; }
+  .world-label { font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--accent); text-align: center; width: 100%; max-width: 560px; margin: 0 auto 8px; }
+
+  /* ── BUTTONS ── */
+  .btn { background: var(--btn-bg); border: none; border-radius: 10px; color: white; font-family: 'Press Start 2P', monospace; font-size: 10px; padding: 14px 28px; cursor: pointer; transition: all 0.15s; }
+  .btn:hover { background: var(--btn-hover); transform: scale(1.04); }
+  .btn.green { background: #2d9e77; }
+  .btn.green:hover { background: #1a7a59; }
+  .btn.purple { background: #7c3aed; }
+  .btn.purple:hover { background: #6d28d9; }
+  .btn-sm { font-size: 8px; padding: 8px 14px; }
+
+  /* ── POWER BADGE ── */
+  .power-badge { background: rgba(168,85,247,0.2); border: 1px solid var(--purple); border-radius: 6px; font-size: 10px; padding: 3px 8px; color: #c4b5fd; }
+  .abilities-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+</style>
+
+<div id="app">
+
+  <!-- TITLE -->
+  <div id="titleScreen" class="screen">
+    <div class="title-stars" id="stars"></div>
+    <div class="pixel-char">🧙</div>
+    <div class="game-title">MATH QUEST<br>ACADEMY</div>
+    <div class="game-sub">⚡ Power up with Math! ⚡</div>
+    <div class="abilities-row">
+      <span class="power-badge">✖ Multiply</span>
+      <span class="power-badge">÷ Divide</span>
+      <span class="power-badge">🏆 50 Levels</span>
+      <span class="power-badge">🎁 1000 Items</span>
+    </div>
+    <br>
+    <button class="btn" onclick="showScreen('charScreen')" style="margin-top:16px;">▶ START GAME</button>
+    <div style="margin-top:12px;"><button class="btn btn-sm purple" onclick="showScreen('levelScreen')">📜 LEVEL MAP</button></div>
+  </div>
+
+  <!-- CHARACTER BUILDER -->
+  <div id="charScreen" class="screen hidden">
+    <div class="char-header">⚔ CREATE YOUR HERO ⚔</div>
+    <div class="char-layout">
+      <div class="char-preview">
+        <div class="avatar-display">
+          <canvas id="avatarCanvas" width="100" height="100"></canvas>
+        </div>
+        <div style="font-size:11px;color:#aaa;margin-top:4px;" id="charNameDisplay">Hero</div>
+        <div class="abilities-row" id="abilityBadges">
+          <span class="power-badge">🦘 Jump</span>
+        </div>
+        <div class="stat-preview">
+          <div class="stat-bar-row"><span class="stat-bar-label">Speed</span><div class="stat-bar-bg"><div class="stat-bar-fill" id="statSpeed" style="width:40%;background:#4ecdc4;"></div></div></div>
+          <div class="stat-bar-row"><span class="stat-bar-label">Jump</span><div class="stat-bar-bg"><div class="stat-bar-fill" id="statJump" style="width:40%;background:#a855f7;"></div></div></div>
+          <div class="stat-bar-row"><span class="stat-bar-label">Power</span><div class="stat-bar-bg"><div class="stat-bar-fill" id="statPower" style="width:40%;background:#f5a623;"></div></div></div>
+        </div>
+      </div>
+      <div class="char-options">
+        <div class="option-group">
+          <label>SKIN TONE</label>
+          <div class="option-row" id="skinOpts">
+            <button class="opt-btn active" data-type="skin" data-val="0" onclick="setOption(this,'skin',0)" style="background:#FDBCB4;border-color:#e94560;">🟡</button>
+            <button class="opt-btn" data-type="skin" data-val="1" onclick="setOption(this,'skin',1)" style="background:#C68642;">🟤</button>
+            <button class="opt-btn" data-type="skin" data-val="2" onclick="setOption(this,'skin',2)" style="background:#8D5524;">🟫</button>
+            <button class="opt-btn" data-type="skin" data-val="3" onclick="setOption(this,'skin',3)" style="background:#F1C27D;">🍊</button>
+          </div>
+        </div>
+        <div class="option-group">
+          <label>HAIR</label>
+          <div class="option-row" id="hairOpts">
+            <button class="opt-btn active" data-type="hair" data-val="0" onclick="setOption(this,'hair',0)">🦱</button>
+            <button class="opt-btn" data-type="hair" data-val="1" onclick="setOption(this,'hair',1)">🦰</button>
+            <button class="opt-btn" data-type="hair" data-val="2" onclick="setOption(this,'hair',2)">🦳</button>
+            <button class="opt-btn" data-type="hair" data-val="3" onclick="setOption(this,'hair',3)">👩‍🦲</button>
+          </div>
+        </div>
+        <div class="option-group">
+          <label>OUTFIT</label>
+          <div class="option-row" id="outfitOpts">
+            <button class="opt-btn active" data-type="outfit" data-val="0" onclick="setOption(this,'outfit',0)">👕</button>
+            <button class="opt-btn" data-type="outfit" data-val="1" onclick="setOption(this,'outfit',1)">🥋</button>
+            <button class="opt-btn" data-type="outfit" data-val="2" onclick="setOption(this,'outfit',2)">🧙</button>
+            <button class="opt-btn" data-type="outfit" data-val="3" onclick="setOption(this,'outfit',3)">🦸</button>
+          </div>
+        </div>
+        <div class="option-group">
+          <label>HERO NAME</label>
+          <div class="name-input-row">
+            <input type="text" id="heroName" placeholder="Enter your name..." maxlength="12" oninput="updateName(this.value)" value="Hero">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn btn-sm" onclick="showScreen('titleScreen')">◀ BACK</button>
+          <button class="btn btn-sm green" onclick="startGame()">PLAY ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT -->
+  <div id="levelScreen" class="screen hidden">
+    <div style="font-family:'Press Start 2P',monospace;font-size:11px;color:var(--gold);margin-bottom:12px;">📜 LEVEL MAP</div>
+    <div style="width:100%;max-width:560px;margin:0 auto;overflow-y:auto;max-height:480px;" id="levelMapContainer"></div>
+    <button class="btn btn-sm" onclick="showScreen('titleScreen')" style="margin-top:10px;">◀ BACK</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="gameScreen" class="screen hidden">
+    <div class="hud">
+      <div class="hud-left" id="heartsDisplay"></div>
+      <div class="hud-right">
+        <div class="hud-score" id="scoreDisplay">SCORE: 0</div>
+        <div class="hud-level" id="levelDisplay">LEVEL 1</div>
+      </div>
+    </div>
+    <canvas id="gameCanvas" width="680" height="390"></canvas>
+    <div class="level-banner" id="levelBanner"></div>
+    <button id="inventoryBtn" onclick="toggleInventory()">🎒 BAG (<span id="invCount">0</span>)</button>
+
+    <!-- MATH MODAL -->
+    <div id="mathModal" class="hidden">
+      <div class="math-card">
+        <div class="math-level-tag" id="mathLevelTag">LEVEL 1 — QUESTION 1/10</div>
+        <div class="math-question" id="mathQuestion">Loading...</div>
+        <div class="math-choices" id="mathChoices"></div>
+        <div class="math-feedback" id="mathFeedback"></div>
+        <div class="gear-reward" id="gearReward"></div>
+        <div class="streak-display">🔥 STREAK: <span id="streakNum">0</span></div>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div id="inventoryPanel" class="hidden">
+      <div class="inv-header">
+        <span>🎒 YOUR GEAR (<span id="invTotal">0</span> items)</span>
+        <button class="btn btn-sm" onclick="toggleInventory()">✕ CLOSE</button>
+      </div>
+      <div class="inv-grid" id="invGrid"></div>
+      <div id="emptyInv" class="empty-inv">Answer questions to earn gear! Keep going! 💪</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SKIN_COLORS = ['#FDBCB4','#C68642','#8D5524','#F1C27D'];
+const HAIR_COLORS = ['#2c1810','#8B0000','#f5f5f5',''];
+const OUTFIT_COLORS = ['#3B82F6','#1f2937','#7c3aed','#dc2626'];
+const OUTFIT_NAMES = ['Adventurer','Ninja','Wizard','Hero'];
+
+let charConfig = { skin:0, hair:0, outfit:0, name:'Hero' };
+let gameState = {
+  level: 1, score: 0, streak: 0, hearts: 3,
+  questionIdx: 0, questionsThisLevel: 0,
+  inventory: [], abilities: ['jump'],
+  totalAnswered: 0, totalCorrect: 0
+};
+
+const WORLDS = [
+  {name:'🌿 MEADOW WORLD', levels:[1,10], color:'#2d9e77'},
+  {name:'🏔 MOUNTAIN WORLD', levels:[11,25], color:'#6366f1'},
+  {name:'🌋 VOLCANO WORLD', levels:[26,40], color:'#dc2626'},
+  {name:'⚡ STORM WORLD', levels:[41,50], color:'#f5a623'},
+];
+
+// ──── QUESTION BANK ────
+function generateQuestion(level) {
+  const tier = level <= 10 ? 1 : level <= 25 ? 2 : level <= 40 ? 3 : 4;
+  const types = ['mult','div','word','factors','order'];
+  const type = types[Math.floor(Math.random() * (tier < 3 ? 3 : 5))];
+
+  let q, answer, wrong = [];
+
+  if (type === 'mult') {
+    const maxA = tier===1?12:tier===2?99:tier===3?999:9999;
+    const maxB = tier===1?12:tier===2?50:tier===3?99:999;
+    const a = Math.floor(Math.random()*maxA)+2;
+    const b = Math.floor(Math.random()*maxB)+2;
+    answer = a*b;
+    q = `What is ${a} × ${b}?`;
+    wrong = [answer+b, answer-a, answer+a*2, answer*2].filter(x=>x!==answer&&x>0);
+  } else if (type === 'div') {
+    const maxQ = tier===1?12:tier===2?50:tier===3?100:500;
+    const b = Math.floor(Math.random()*(tier===1?12:tier===2?25:50))+2;
+    const a = b * (Math.floor(Math.random()*maxQ)+1);
+    answer = a/b;
+    q = `What is ${a} ÷ ${b}?`;
+    wrong = [answer+b, answer-1, answer*2, answer+3].filter(x=>x!==answer&&x>0);
+  } else if (type === 'word') {
+    const scenarios = [
+      ()=>{ const r=Math.floor(Math.random()*8)+3, c=Math.floor(Math.random()*10)+4; answer=r*c; q=`A classroom has ${r} rows with ${c} desks each. How many desks total?`; wrong=[r+c,r*c+r,r*c-c,r*c+5]; },
+      ()=>{ const p=Math.floor(Math.random()*8)+2, t=(Math.floor(Math.random()*30)+10)*p; answer=t/p; q=`${t} stickers are shared equally among ${p} friends. How many each?`; wrong=[answer+p,answer-1,answer*2,answer+3]; },
+      ()=>{ const s=Math.floor(Math.random()*20)+5, d=Math.floor(Math.random()*15)+3; answer=s*d; q=`A factory makes ${s} toys per day. How many in ${d} days?`; wrong=[s+d,answer+d,answer-s,answer*2]; },
+    ];
+    scenarios[Math.floor(Math.random()*scenarios.length)]();
+    wrong = wrong.filter(x=>x!==answer&&x>0);
+  } else if (type === 'factors') {
+    const nums = [12,18,24,36,48,60,72,100,144,360,420,840];
+    const n = nums[Math.floor(Math.random()*nums.length)] * (tier>=3?tier:1);
+    const factors = [];
+    for(let i=1;i<=n;i++) if(n%i===0) factors.push(i);
+    answer = factors.length;
+    q = `How many factors does ${n} have?`;
+    wrong = [answer+1,answer-1,answer+2,answer-2].filter(x=>x!==answer&&x>0);
+  } else {
+    const a=Math.floor(Math.random()*8)+2, b=Math.floor(Math.random()*6)+2, c=Math.floor(Math.random()*10)+1;
+    answer = a*b+c;
+    q = `Solve: ${a} × ${b} + ${c} = ?`;
+    wrong = [a*b,a*(b+c),(a+c)*b,a*b+c+2].filter(x=>x!==answer&&x>0);
+  }
+
+  // Deduplicate and pad wrong answers
+  const wrongSet = [...new Set(wrong)].filter(x=>x!==answer&&x>0);
+  while(wrongSet.length < 3) wrongSet.push(answer + Math.floor(Math.random()*10)+1);
+  const choices = [answer, wrongSet[0], wrongSet[1], wrongSet[2]].sort(()=>Math.random()-0.5);
+
+  return { q, answer, choices };
+}
+
+// ──── GEAR SYSTEM ────
+const GEAR_TIERS = ['common','uncommon','rare','legendary'];
+const GEAR_ITEMS = [
+  {emoji:'👟',name:'Boots',tier:'common',ability:null},{emoji:'🧢',name:'Cap',tier:'common',ability:null},
+  {emoji:'🧤',name:'Gloves',tier:'common',ability:null},{emoji:'⚡',name:'Spark',tier:'common',ability:null},
+  {emoji:'💎',name:'Gem',tier:'uncommon',ability:null},{emoji:'🛡',name:'Shield',tier:'uncommon',ability:'extra_heart'},
+  {emoji:'🪖',name:'Helmet',tier:'uncommon',ability:'extra_heart'},{emoji:'🌟',name:'Star',tier:'uncommon',ability:null},
+  {emoji:'🥾',name:'Jetboots',tier:'rare',ability:'double_jump'},{emoji:'🦅',name:'Wings',tier:'rare',ability:'glide'},
+  {emoji:'💨',name:'Dash Orb',tier:'rare',ability:'dash'},{emoji:'🔮',name:'Crystal',tier:'rare',ability:null},
+  {emoji:'👑',name:'Crown',tier:'legendary',ability:'max_power'},{emoji:'⚔',name:'Sword',tier:'legendary',ability:null},
+  {emoji:'🔱',name:'Trident',tier:'legendary',ability:null},{emoji:'🌈',name:'Rainbow',tier:'legendary',ability:'fly'},
+  {emoji:'🎯',name:'Bullseye',tier:'common',ability:null},{emoji:'🧊',name:'Ice Cube',tier:'uncommon',ability:null},
+  {emoji:'🦊',name:'Fox Tail',tier:'rare',ability:'wall_slide'},{emoji:'🧲',name:'Magnet',tier:'common',ability:null},
+  {emoji:'🎪',name:'Cape',tier:'rare',ability:'glide'},{emoji:'🎰',name:'Lucky Coin',tier:'uncommon',ability:null},
+  {emoji:'🦋',name:'Butterfly',tier:'rare',ability:'glide'},{emoji:'🎸',name:'Guitar',tier:'uncommon',ability:null},
+  {emoji:'🗡',name:'Dagger',tier:'common',ability:null},{emoji:'🧿',name:'Eye Stone',tier:'rare',ability:null},
+  {emoji:'🪬',name:'Amulet',tier:'uncommon',ability:null},{emoji:'🌙',name:'Moon Crest',tier:'rare',ability:null},
+  {emoji:'☄️',name:'Meteor',tier:'legendary',ability:'max_power'},{emoji:'🏺',name:'Urn',tier:'uncommon',ability:null},
+];
+
+function getGearForLevel(level) {
+  const tier = level <= 10 ? 0 : level <= 25 ? 1 : level <= 40 ? 2 : 3;
+  const tierName = GEAR_TIERS[tier];
+  const pool = GEAR_ITEMS.filter(g=>g.tier===tierName);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+// ──── STARS ────
+function makeStars() {
+  const c = document.getElementById('stars');
+  for(let i=0;i<60;i++){
+    const s=document.createElement('div'); s.className='star';
+    const sz=Math.random()*2+1;
+    s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${1+Math.random()*2}s`;
+    c.appendChild(s);
+  }
+}
+
+// ──── AVATAR CANVAS ────
+function drawAvatar(canvas) {
+  const ctx = canvas.getContext('2d');
+  const w=canvas.width, h=canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const sc = SKIN_COLORS[charConfig.skin];
+  const oc = OUTFIT_COLORS[charConfig.outfit];
+
+  // Body
+  ctx.fillStyle = oc;
+  ctx.beginPath(); ctx.roundRect(30,55,40,38,6); ctx.fill();
+
+  // Head
+  ctx.fillStyle = sc;
+  ctx.beginPath(); ctx.arc(50,38,22,0,Math.PI*2); ctx.fill();
+
+  // Hair
+  if(charConfig.hair < 3) {
+    const hc = HAIR_COLORS[charConfig.hair];
+    ctx.fillStyle = hc;
+    ctx.beginPath(); ctx.ellipse(50,20,20,14,0,Math.PI,0); ctx.fill();
+  }
+
+  // Eyes
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.ellipse(43,37,4,5,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(57,37,4,5,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#1a1a2e';
+  ctx.beginPath(); ctx.arc(43,38,2,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(57,38,2,0,Math.PI*2); ctx.fill();
+
+  // Smile
+  ctx.strokeStyle = '#a05020'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(50,44,6,0.2,Math.PI-0.2); ctx.stroke();
+
+  // Arms
+  ctx.fillStyle = sc;
+  ctx.beginPath(); ctx.roundRect(18,57,14,28,4); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(68,57,14,28,4); ctx.fill();
+
+  // Legs
+  ctx.fillStyle = oc==='#3B82F6'?'#1e40af':oc==='#1f2937'?'#111827':'#4c1d95';
+  ctx.beginPath(); ctx.roundRect(32,91,16,26,4); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(52,91,16,26,4); ctx.fill();
+
+  // Ability sparkles
+  if(gameState.abilities.includes('double_jump')) {
+    ctx.fillStyle='#a855f7'; ctx.font='14px serif';
+    ctx.fillText('✨',65,60);
+  }
+  if(gameState.abilities.includes('glide')) {
+    ctx.fillStyle='#4ecdc4'; ctx.font='12px serif';
+    ctx.fillText('🦅',14,50);
+  }
+}
+
+function setOption(btn, type, val) {
+  document.querySelectorAll(`[data-type="${type}"]`).forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  charConfig[type] = val;
+  drawAvatar(document.getElementById('avatarCanvas'));
+}
+
+function updateName(v) {
+  charConfig.name = v || 'Hero';
+  document.getElementById('charNameDisplay').textContent = charConfig.name;
+}
+
+// ──── SCREENS ────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  if(id==='charScreen') drawAvatar(document.getElementById('avatarCanvas'));
+  if(id==='levelScreen') buildLevelMap();
+  if(id==='gameScreen') initGame();
+}
+
+function startGame() {
+  gameState.level = 1;
+  gameState.score = 0;
+  gameState.hearts = 3;
+  gameState.streak = 0;
+  gameState.questionsThisLevel = 0;
+  showScreen('gameScreen');
+}
+
+// ──── LEVEL MAP ────
+function buildLevelMap() {
+  const c = document.getElementById('levelMapContainer');
+  c.innerHTML = '';
+  WORLDS.forEach(world => {
+    const wl = document.createElement('div');
+    wl.className='world-label'; wl.style.color=world.color;
+    wl.textContent=`${world.name} (Lvl ${world.levels[0]}–${world.levels[1]})`;
+    c.appendChild(wl);
+    const grid = document.createElement('div');
+    grid.className='level-grid'; grid.style.marginBottom='16px';
+    for(let l=world.levels[0];l<=world.levels[1];l++){
+      const node=document.createElement('div');
+      node.className='level-node '+(l<gameState.level?'completed':l===gameState.level?'current':'locked');
+      const stars = l<gameState.level?'⭐⭐⭐':l===gameState.level?'⭐':'';
+      node.innerHTML=`<div class="level-num">${l}</div><div class="level-stars">${stars}</div>`;
+      if(l<=gameState.level) node.onclick=()=>{ gameState.level=l; gameState.questionsThisLevel=0; showScreen('gameScreen'); };
+      grid.appendChild(node);
+    }
+    c.appendChild(grid);
+  });
+}
+
+// ──── PLATFORMER ────
+let canvas, ctx, animId, keys={}, player={}, platforms=[], coins=[], checkpoint=null, scrollX=0, checkpointTrigger=false;
+
+const COLORS_BG = ['#1a1a2e','#16213e','#0d1b2a','#0a0a1a'];
+const PLATFORM_COLORS = ['#2d9e77','#4a5568','#6366f1','#dc2626'];
+
+function initGame() {
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+  updateHUD();
+  generateWorld();
+  bindKeys();
+  if(animId) cancelAnimationFrame(animId);
+  gameLoop();
+  showLevelBanner(`LEVEL ${gameState.level}`);
+}
+
+function generateWorld() {
+  scrollX = 0;
+  checkpointTrigger = false;
+
+  const pCol = PLATFORM_COLORS[(gameState.level-1)%4];
+  player = {
+    x: 60, y: 280, w: 32, h: 40,
+    vx: 0, vy: 0,
+    onGround: false,
+    jumpsLeft: gameState.abilities.includes('double_jump') ? 2 : 1,
+    maxJumps: gameState.abilities.includes('double_jump') ? 2 : 1,
+    isGliding: false,
+    isDashing: false,
+    dashCooldown: 0,
+    facing: 1,
+    animFrame: 0,
+    animTimer: 0
+  };
+
+  platforms = [
+    {x:0,y:330,w:680,h:60,col:pCol},
+    {x:150,y:270,w:90,h:16,col:pCol},
+    {x:280,y:220,w:90,h:16,col:pCol},
+    {x:420,y:250,w:90,h:16,col:pCol},
+    {x:560,y:190,w:100,h:16,col:pCol},
+    {x:700,y:310,w:300,h:60,col:pCol},
+    {x:800,y:240,w:80,h:16,col:pCol},
+    {x:940,y:270,w:100,h:16,col:pCol},
+    {x:1100,y:200,w:120,h:16,col:pCol},
+    {x:1280,y:330,w:400,h:60,col:pCol},
+  ];
+
+  coins = [];
+  for(let i=0;i<12;i++){
+    const px = 120+i*100+Math.random()*40;
+    coins.push({x:px,y:200+Math.random()*80,r:10,collected:false,anim:Math.random()*Math.PI*2});
+  }
+
+  checkpoint = { x: 1400, y: 280, w: 40, h: 60, triggered: false };
+}
+
+function bindKeys() {
+  document.onkeydown = e => {
+    keys[e.key] = true;
+    if((e.key===' '||e.key==='ArrowUp'||e.key==='w') && player.jumpsLeft>0 && !document.getElementById('mathModal').classList.contains('hidden')) return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='ArrowUp'||e.key===' '||e.key==='w'||e.key==='a'||e.key==='d') e.preventDefault();
+    if((e.key===' '||e.key==='ArrowUp'||e.key==='w') && player.jumpsLeft>0) {
+      player.vy = gameState.abilities.includes('double_jump') && player.jumpsLeft===1 ? -10 : -13;
+      player.jumpsLeft--;
+      player.onGround=false;
+    }
+    if(e.key==='Shift'&&gameState.abilities.includes('dash')&&player.dashCooldown<=0) {
+      player.vx = player.facing * 18;
+      player.dashCooldown = 45;
+    }
+  };
+  document.onkeyup = e => { keys[e.key]=false; };
+}
+
+function gameLoop() {
+  update();
+  render();
+  animId = requestAnimationFrame(gameLoop);
+}
+
+function update() {
+  if(!document.getElementById('mathModal').classList.contains('hidden')) return;
+  if(!document.getElementById('inventoryPanel').classList.contains('hidden')) return;
+
+  // Move
+  const spd = 4 + (gameState.abilities.includes('max_power')?2:0);
+  if(keys['ArrowLeft']||keys['a']) { player.vx=-spd; player.facing=-1; }
+  else if(keys['ArrowRight']||keys['d']) { player.vx=spd; player.facing=1; }
+  else { player.vx *= 0.8; }
+
+  if(player.dashCooldown>0) player.dashCooldown--;
+
+  // Glide
+  if((keys['ArrowUp']||keys[' ']||keys['w'])&&gameState.abilities.includes('glide')&&!player.onGround&&player.vy>0) {
+    player.vy = Math.min(player.vy, 1.5);
+    player.isGliding=true;
+  } else { player.isGliding=false; }
+
+  player.vy += 0.6;
+  player.x += player.vx;
+  player.y += player.vy;
+
+  // Platform collision
+  player.onGround=false;
+  for(const p of platforms) {
+    const px=p.x-scrollX;
+    if(player.x+player.w>px&&player.x<px+p.w&&player.y+player.h>p.y&&player.y+player.h<p.y+p.h+12&&player.vy>=0) {
+      player.y=p.y-player.h; player.vy=0; player.onGround=true; player.jumpsLeft=player.maxJumps;
+    }
+  }
+
+  // Fall death
+  if(player.y>400) {
+    player.y=280; player.vy=0; player.vx=0;
+    if(gameState.hearts>0) { gameState.hearts--; updateHUD(); }
+  }
+
+  // Camera
+  const targetScrollX = player.x - 200;
+  scrollX += (targetScrollX - scrollX)*0.1;
+  if(scrollX<0) scrollX=0;
+
+  // Coins
+  coins.forEach(c=>{
+    if(!c.collected&&Math.abs(player.x-c.x+scrollX)<24&&Math.abs(player.y-c.y)<24) {
+      c.collected=true; gameState.score+=10; updateHUD();
+    }
+    c.anim+=0.05;
+  });
+
+  // Checkpoint
+  if(checkpoint&&!checkpoint.triggered) {
+    const cx=checkpoint.x-scrollX;
+    if(player.x+player.w>cx&&player.x<cx+checkpoint.w&&player.y+player.h>checkpoint.y&&player.y<checkpoint.y+checkpoint.h) {
+      checkpoint.triggered=true;
+      showMathQuestion();
+    }
+  }
+
+  // Anim
+  player.animTimer++;
+  if(player.animTimer>8){player.animTimer=0;player.animFrame=(player.animFrame+1)%2;}
+}
+
+function render() {
+  const W=680, H=390;
+  ctx.clearRect(0,0,W,H);
+
+  // Sky gradient
+  const tier=gameState.level<=10?0:gameState.level<=25?1:gameState.level<=40?2:3;
+  const skyColors=[['#0d1b2a','#1a1a2e'],['#1a0a3e','#0d0221'],['#2d0a0a','#1a0505'],['#0a0a2d','#050514']];
+  const grd=ctx.createLinearGradient(0,0,0,H);
+  grd.addColorStop(0,skyColors[tier][0]); grd.addColorStop(1,skyColors[tier][1]);
+  ctx.fillStyle=grd; ctx.fillRect(0,0,W,H);
+
+  // Stars/bg elements
+  ctx.fillStyle='rgba(255,255,255,0.4)';
+  for(let i=0;i<30;i++){
+    const sx=(i*137+scrollX*0.05)%W, sy=20+i*8%80;
+    ctx.beginPath(); ctx.arc(sx,sy,1,0,Math.PI*2); ctx.fill();
+  }
+
+  // Platforms
+  platforms.forEach(p=>{
+    const px=p.x-scrollX;
+    if(px+p.w<0||px>W) return;
+    ctx.fillStyle=p.col;
+    ctx.beginPath(); ctx.roundRect(px,p.y,p.w,p.h,4); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.15)';
+    ctx.fillRect(px+4,p.y,p.w-8,4);
+  });
+
+  // Coins
+  coins.forEach(c=>{
+    if(c.collected) return;
+    const cx=c.x-scrollX, cy=c.y+Math.sin(c.anim)*4;
+    ctx.fillStyle='#f5a623';
+    ctx.beginPath(); ctx.arc(cx,cy,c.r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='bold 10px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('×',cx,cy);
+  });
+
+  // Checkpoint flag
+  if(checkpoint) {
+    const cx=checkpoint.x-scrollX;
+    ctx.strokeStyle=checkpoint.triggered?'#555':'#e94560';
+    ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(cx+20,checkpoint.y); ctx.lineTo(cx+20,checkpoint.y+checkpoint.h); ctx.stroke();
+    ctx.fillStyle=checkpoint.triggered?'#555':'#e94560';
+    ctx.beginPath(); ctx.moveTo(cx+20,checkpoint.y); ctx.lineTo(cx+40,checkpoint.y+12); ctx.lineTo(cx+20,checkpoint.y+24); ctx.closePath(); ctx.fill();
+    if(!checkpoint.triggered){
+      ctx.fillStyle='rgba(233,69,96,0.2)'; ctx.strokeStyle='rgba(233,69,96,0.4)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(cx+20,checkpoint.y+checkpoint.h,14,4,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  // Player
+  drawPlayer(player.x-scrollX, player.y, player.facing);
+}
+
+function drawPlayer(px, py, facing) {
+  const ctx2=ctx;
+  ctx2.save(); ctx2.translate(px+16, py+20); if(facing<0) ctx2.scale(-1,1); ctx2.translate(-16,-20);
+
+  const sc=SKIN_COLORS[charConfig.skin], oc=OUTFIT_COLORS[charConfig.outfit];
+
+  // Body
+  ctx2.fillStyle=oc; ctx2.beginPath(); ctx2.roundRect(6,20,20,18,4); ctx2.fill();
+
+  // Head
+  ctx2.fillStyle=sc; ctx2.beginPath(); ctx2.arc(16,14,12,0,Math.PI*2); ctx2.fill();
+
+  // Hair
+  if(charConfig.hair<3) { ctx2.fillStyle=HAIR_COLORS[charConfig.hair]; ctx2.beginPath(); ctx2.ellipse(16,6,11,7,0,Math.PI,0); ctx2.fill(); }
+
+  // Eyes
+  ctx2.fillStyle='white'; ctx2.fillRect(10,12,5,6); ctx2.fillRect(18,12,5,6);
+  ctx2.fillStyle='#1a1a2e'; ctx2.fillRect(11,13,3,4); ctx2.fillRect(19,13,3,4);
+
+  // Legs (animated)
+  ctx2.fillStyle='#1f2937';
+  const legOff = player.onGround ? Math.sin(player.animFrame*Math.PI)*4 : 0;
+  ctx2.beginPath(); ctx2.roundRect(7,37,9,16+legOff,3); ctx2.fill();
+  ctx2.beginPath(); ctx2.roundRect(17,37,9,16-legOff,3); ctx2.fill();
+
+  // Glide effect
+  if(player.isGliding) { ctx2.fillStyle='rgba(78,205,196,0.4)'; ctx2.beginPath(); ctx2.ellipse(16,20,28,6,0,0,Math.PI*2); ctx2.fill(); }
+
+  // Dash effect
+  if(player.dashCooldown>40) { ctx2.fillStyle='rgba(233,69,96,0.3)'; for(let i=1;i<=3;i++){ctx2.beginPath();ctx2.roundRect(6-i*8*facing,20,20,18,4);ctx2.fill();ctx2.globalAlpha-=0.1;} ctx2.globalAlpha=1; }
+
+  ctx2.restore();
+}
+
+// ──── MATH QUESTION ────
+let currentQ=null, questionAnswered=false;
+
+function showMathQuestion() {
+  currentQ = generateQuestion(gameState.level);
+  questionAnswered=false;
+  const modal=document.getElementById('mathModal');
+  modal.classList.remove('hidden');
+  document.getElementById('mathLevelTag').textContent=`LEVEL ${gameState.level} — QUESTION ${gameState.questionsThisLevel+1}/10`;
+  document.getElementById('mathQuestion').textContent=currentQ.q;
+  document.getElementById('mathFeedback').textContent='';
+  document.getElementById('mathFeedback').className='math-feedback';
+  document.getElementById('gearReward').textContent='';
+  document.getElementById('streakNum').textContent=gameState.streak;
+
+  const choicesEl=document.getElementById('mathChoices');
+  choicesEl.innerHTML='';
+  currentQ.choices.forEach(c=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn'; btn.textContent=c;
+    btn.onclick=()=>answerQuestion(c,btn);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function answerQuestion(chosen, btn) {
+  if(questionAnswered) return;
+  questionAnswered=true;
+  gameState.totalAnswered++;
+  gameState.questionsThisLevel++;
+
+  const correct=(chosen===currentQ.answer);
+  btn.classList.add(correct?'correct':'wrong');
+
+  if(!correct) {
+    document.querySelectorAll('.choice-btn').forEach(b=>{if(parseInt(b.textContent)===currentQ.answer) b.classList.add('correct');});
+  }
+
+  if(correct) {
+    gameState.score += 100 + gameState.streak*10;
+    gameState.streak++;
+    gameState.totalCorrect++;
+    const gear=getGearForLevel(gameState.level);
+    gameState.inventory.push({...gear, id:Date.now()+Math.random()});
+    const fb=document.getElementById('mathFeedback');
+    fb.textContent='✓ CORRECT! +' + (100+Math.max(0,gameState.streak-1)*10) + ' pts';
+    fb.className='math-feedback good';
+    document.getElementById('gearReward').textContent=`🎁 EARNED: ${gear.emoji} ${gear.name} (${gear.tier.toUpperCase()})${gear.ability?' → Unlocks '+gear.ability.replace('_',' ').toUpperCase():''}`;
+    if(gear.ability) unlockAbility(gear.ability);
+    document.getElementById('invCount').textContent=gameState.inventory.length;
+    document.getElementById('invTotal').textContent=gameState.inventory.length;
+    updateHUD();
+  } else {
+    gameState.streak=0;
+    const fb=document.getElementById('mathFeedback');
+    fb.textContent=`✗ Answer was ${currentQ.answer}. Keep trying!`;
+    fb.className='math-feedback bad';
+  }
+
+  document.getElementById('streakNum').textContent=gameState.streak;
+  updateHUD();
+
+  setTimeout(()=>{
+    document.getElementById('mathModal').classList.add('hidden');
+    checkpoint={x:checkpoint.x,y:checkpoint.y,w:checkpoint.w,h:checkpoint.h,triggered:false};
+
+    if(gameState.questionsThisLevel>=10) {
+      // Level complete
+      gameState.questionsThisLevel=0;
+      if(gameState.level<50) {
+        gameState.level++;
+        showLevelBanner(`LEVEL ${gameState.level} UNLOCKED!`);
+        setTimeout(()=>generateWorld(),1500);
+      } else {
+        showLevelBanner('YOU WIN! 🏆');
+      }
+    } else {
+      // Move checkpoint further
+      checkpoint.x += 600;
+    }
+  }, correct?1800:2200);
+}
+
+function unlockAbility(ab) {
+  if(!gameState.abilities.includes(ab)) {
+    gameState.abilities.push(ab);
+    if(ab==='double_jump') player.maxJumps=2;
+    if(ab==='extra_heart') { gameState.hearts=Math.min(gameState.hearts+1,5); }
+    showLevelBanner(`NEW ABILITY: ${ab.replace('_',' ').toUpperCase()}!`);
+    drawAvatar(document.getElementById('avatarCanvas'));
+  }
+}
+
+// ──── HUD ────
+function updateHUD() {
+  let hearts='';
+  for(let i=0;i<5;i++) hearts+=`<span class="heart">${i<gameState.hearts?'❤️':'🖤'}</span>`;
+  document.getElementById('heartsDisplay').innerHTML=hearts;
+  document.getElementById('scoreDisplay').textContent=`SCORE: ${gameState.score}`;
+  document.getElementById('levelDisplay').textContent=`LEVEL ${gameState.level} | ${charConfig.name}`;
+}
+
+function showLevelBanner(msg) {
+  const b=document.getElementById('levelBanner');
+  b.textContent=msg; b.classList.add('show');
+  setTimeout(()=>b.classList.remove('show'),2200);
+}
+
+// ──── INVENTORY ────
+function toggleInventory() {
+  const p=document.getElementById('inventoryPanel');
+  p.classList.toggle('hidden');
+  if(!p.classList.contains('hidden')) renderInventory();
+}
+
+function renderInventory() {
+  const grid=document.getElementById('invGrid');
+  const empty=document.getElementById('emptyInv');
+  grid.innerHTML='';
+  if(gameState.inventory.length===0) { empty.style.display='block'; return; }
+  empty.style.display='none';
+  gameState.inventory.slice().reverse().forEach(item=>{
+    const el=document.createElement('div');
+    el.className=`inv-item ${item.tier}`;
+    el.innerHTML=`<div style="font-size:22px">${item.emoji}</div><span class="item-name">${item.name}</span>`;
+    if(item.ability) el.title=`Ability: ${item.ability.replace('_',' ')}`;
+    grid.appendChild(el);
+  });
+}
+
+// ── TOUCH CONTROLS ──
+let touchStart={x:0,y:0};
+document.addEventListener('touchstart',e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};},false);
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchStart.x;
+  const dy=e.changedTouches[0].clientY-touchStart.y;
+  if(Math.abs(dy)>Math.abs(dx)&&dy<-30&&player.jumpsLeft>0) { player.vy=-13; player.jumpsLeft--; player.onGround=false; }
+  if(Math.abs(dx)>40) keys[dx<0?'ArrowLeft':'ArrowRight']=true;
+  setTimeout(()=>{keys['ArrowLeft']=false;keys['ArrowRight']=false;},300);
+},false);
+
+// ── INIT ──
+makeStars();
+</script>
